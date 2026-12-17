@@ -1,0 +1,7 @@
+# the raw download is about 230 MB, too large for GitHub; 01_EDA.ipynb downloads it again
+data/cfpb_banking_complaints_2020_2025.csv
+.ipynb_checkpoints/
+__pycache__/
+# notebook 03 files that are too large for GitHub; the notebook downloads or recomputes them
+data/text/narratives_banking_2020_2024.parquet
+data/text/embeddings_*.npy
