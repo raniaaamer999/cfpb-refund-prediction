@@ -58,7 +58,7 @@ For each banking complaint, predict whether it will be **closed with monetary re
 
 ### Source
 
-The **[CFPB Consumer Complaint Database](https://www.consumerfinance.gov/data-research/consumer-complaints/)**, a free public database of complaints about consumer financial products. We downloaded it through its public API with `requests` (the class 8 pattern), one month at a time, using `src/get_data.py`.
+The **[CFPB Consumer Complaint Database](https://www.consumerfinance.gov/data-research/consumer-complaints/)**, a free public database of complaints about consumer financial products. We downloaded it through its public API with `requests` one month at a time, using `src/get_data.py`.
 
 **Scope:** all complaints received from **January 1, 2020 to December 31, 2025** about five banking products: checking or savings accounts, credit cards, prepaid cards, money transfer services and the older combined label "credit card or prepaid card". This gave **772,936 complaints**.
 
@@ -118,7 +118,7 @@ Every check is written down in the notebook with **what we found** and **what we
 
 ![Refund rate by company](figures/02_refund_rate_by_company.png)
 
-**Grouping companies with KMeans (class 21).** We described the 58 companies with at least 1,000 complaints by their product mix, refund rate and size, and grouped them with KMeans (k = 4, best silhouette of 0.39). The groups split by product focus (checking and savings banks, card issuers, money transfer apps and prepaid card firms), but their average refund rates are close (8% to 13%) while refund rates **inside** every group range from near 0% to over 27%. So what a company sells explains only part of the company differences, and the model needs the company as its own input.
+**Grouping companies with KMeans ** We described the 58 companies with at least 1,000 complaints by their product mix, refund rate and size, and grouped them with KMeans (k = 4, best silhouette of 0.39). The groups split by product focus (checking and savings banks, card issuers, money transfer apps and prepaid card firms), but their average refund rates are close (8% to 13%) while refund rates **inside** every group range from near 0% to over 27%. So what a company sells explains only part of the company differences, and the model needs the company as its own input.
 
 **The refund rate fell over time.** Complaints quadrupled from 2020 to 2025, while the refund rate fell from about 16% to 8.8% in 2025. The drop shows up in every product and is sharpest for money transfers, whose complaints also jumped five times in 2025.
 
@@ -144,26 +144,26 @@ A random split would let a model learn from 2024 and be tested on 2023, which no
 
 ### Preprocessing
 
-All categories are one hot encoded with `OneHotEncoder` inside `make_column_transformer` (classes 13 and 16), giving 357 input columns. Categories with fewer than 50 training complaints are grouped into an "infrequent" column, and companies that first appear after 2023 are treated the same way. Every model uses the same preprocessing inside a `Pipeline`.
+All categories are one hot encoded with `OneHotEncoder` inside `make_column_transformer`, giving 357 input columns. Categories with fewer than 50 training complaints are grouped into an "infrequent" column, and companies that first appear after 2023 are treated the same way. Every model uses the same preprocessing inside a `Pipeline`.
 
 ### Models
 
-| Model | Class | Setup |
-|---|---|---|
-| Baseline | 16 | `DummyClassifier`: gives every complaint the training refund rate |
-| K nearest neighbors | 16 | Fit on 30,000 complaints; k = 25, 75 and 150 compared, 150 kept |
-| Logistic regression | 17, 18 | All 150,000 training complaints |
-| Decision tree | 19 | Entropy criterion; depth and minimum leaf size chosen by `GridSearchCV` with 3 fold cross validation (class 14 and the extra regression classes) |
-| Random forest | 20 | 200 trees, minimum 5 complaints per leaf |
-| XGBoost | 20 | 400 trees; depth and learning rate chosen by `GridSearchCV` (best: depth 6, rate 0.1) |
-| Neural network | 23 | PyTorch: 357 inputs, hidden layers of 64 and 32 with ReLU, sigmoid output, `BCELoss`, `Adam`, 8 epochs in mini batches of 512 |
+| Model | Setup |
+|---|---|
+| Baseline | `DummyClassifier`: gives every complaint the training refund rate |
+| K nearest neighbors | Fit on 30,000 complaints; k = 25, 75 and 150 compared, 150 kept |
+| Logistic regression | All 150,000 training complaints |
+| Decision tree | Entropy criterion; depth and minimum leaf size chosen by `GridSearchCV` with 3 fold cross validation |
+| Random forest | 200 trees, minimum 5 complaints per leaf |
+| XGBoost | 400 trees; depth and learning rate chosen by `GridSearchCV` (best: depth 6, rate 0.1) |
+| Neural network | PyTorch: 357 inputs, hidden layers of 64 and 32 with ReLU, sigmoid output, `BCELoss`, `Adam`, 8 epochs in mini batches of 512 |
 
 ### Evaluation
 
-* **Gain and lift at 20%** (classes 19 and 20) are our main scores because they answer the user story directly. We use the same `gain_lift_at_fraction` function as the Churn Prediction Cup.
+* **Gain and lift at 20%** are our main scores because they answer the user story directly. We use the same `gain_lift_at_fraction` function as the Churn Prediction Cup.
 * **ROC AUC** measures ranking quality across all thresholds.
 * **Accuracy** is reported to show why it is not enough on its own.
-* **Train versus test AUC** checks for overfitting (class 14).
+* **Train versus test AUC** checks for overfitting.
 
 ---
 
@@ -193,7 +193,7 @@ All categories are one hot encoded with `OneHotEncoder` inside `make_column_tran
 * **XGBoost is best on both AUC and lift,** but the top four models are close. Most of the signal is in a few clear patterns that even logistic regression captures.
 * **No sign of overfitting.** Train and test AUC are close for every model. Test AUC is slightly higher than train AUC for most models because 2024 has more credit card complaints, which turn out to be the easiest product to rank (credit card AUC 0.86 against 0.75 for checking and savings).
 
-### Choosing a decision threshold (class 18)
+### Choosing a decision threshold
 
 The default 0.50 threshold flags only 2% of complaints and catches only 8.5% of refunds, so it does not fit the user story. A threshold of **0.24** flags exactly the top 20% of 2024 complaints:
 
@@ -255,7 +255,7 @@ We can predict, on the day a banking complaint is filed, whether it will end wit
 
 1. **Recalibrate monthly.** The most useful next step is to test a rolling setup: refit the model each month on the last 24 months and set the "review first" cutoff as the top 20% of the previous month's scores. We would measure whether this keeps lift at 20% above 2.8 through 2025 while fixing the overestimate.
 2. **Add company history as a feature.** For each complaint, add the company's refund rate over the previous 12 months. This would capture changes in a company's behavior over time, which one fixed company column cannot.
-3. **Bring back text.** If an archived copy of the narratives (before August 2026) can be obtained, add a text classification model like the one from class 24 and check whether it improves the checking account and money transfer scores.
+3. **Bring back text.** If an archived copy of the narratives (before August 2026) can be obtained, add a text classification model and check whether it improves the checking account and money transfer scores.
 
 ---
 
