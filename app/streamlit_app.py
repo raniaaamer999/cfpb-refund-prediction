@@ -1,4 +1,4 @@
-# Streamlit app (class 22): score a new banking complaint with the saved model
+# Streamlit app: score a new banking complaint with the saved model
 # run from the main project folder with: streamlit run app/streamlit_app.py
 
 import os

@@ -2,8 +2,7 @@
 
 We pull one month at a time because the API returns every complaint that
 matches a query as one CSV file, and smaller requests are less likely to fail.
-The API pattern (a base url plus a params dictionary passed to requests.get)
-follows class 8.
+Each request is a base url plus a params dictionary passed to requests.get.
 """
 
 import io
